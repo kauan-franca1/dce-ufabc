@@ -8,7 +8,7 @@
 <meta property="og:title" content="DCE UFABC · Diretório Central dos Estudantes">
 <meta property="og:description" content="A voz de quem estuda na UFABC, nos campi de Santo André e São Bernardo do Campo. Mande sua sugestão ou relate em anonimato.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="/og.jpg">
+<meta property="og:image" content="og.jpg">
 <meta name="theme-color" content="#1c1520">
 <link rel="icon" href="{{icone}}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -355,7 +355,7 @@ button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit}
   </div>
   <div class="entrada-video">
     <video id="entrada" autoplay muted loop playsinline preload="metadata" poster="{{poster}}" aria-label="Animação de entrada do DCE UFABC: o logo do DCE com gorro de Natal, estudantes no computador e uma pessoa levando uma árvore de Natal num trenó.">
-      <source src="/entrada.mp4" type="video/mp4">
+      <source src="entrada.mp4" type="video/mp4">
     </video>
     <button class="video-pausa" id="entrada-pausa" type="button" aria-pressed="false" aria-label="Pausar a animação"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pausa" d="M8 5h3v14H8zM13 5h3v14h-3z"/><path class="ic-play" d="M8 5l11 7-11 7z"/></svg></button>
   </div>
@@ -629,6 +629,20 @@ button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit}
   if('IntersectionObserver' in window)new IntersectionObserver(es=>{const vis=es[0].isIntersecting;if(!vis)v.pause();else if(!pausadoPeloUsuario)toca()},{threshold:.1}).observe(v);
 })();
 
+// ---------- sem servidor (GitHub Pages): sugestões e ouvidoria ficam em espera ----------
+(function(){
+  if(!/\.github\.io$/.test(location.hostname))return;
+  const aviso='Esta versão do site ainda não recebe envios. A caixa de sugestões e a ouvidoria abrem quando o site for publicado com o servidor. Enquanto isso, fale com o DCE pelo Instagram @dceufabc.';
+  [['sug-form','sug-msg'],['ouv-form','ouv-msg'],['ouv-consulta','ouv-res']].forEach(([f,m])=>{
+    const form=document.getElementById(f), msg=document.getElementById(m);if(!form)return;
+    form.querySelectorAll('textarea,input,select,button').forEach(el=>el.disabled=true);
+    if(msg)msg.textContent=aviso;
+    form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation()},true);
+  });
+  const vazio=document.getElementById('sug-vazio');if(vazio){vazio.hidden=false;vazio.textContent='As sugestões aprovadas vão aparecer aqui quando a caixa abrir.'}
+  window.__semServidor=true;
+})();
+
 // ---------- menu: marca a seção visível; links para perguntas abrem a resposta ----------
 (function(){
   const links=[...document.querySelectorAll('.nav-links a')];
@@ -693,7 +707,7 @@ button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit}
     catch(err){msg.textContent=err.message}
     finally{btn.disabled=false}
   });
-  new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){o.disconnect();carrega()}},{rootMargin:'400px'}).observe(sec);
+  if(!window.__semServidor)new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){o.disconnect();carrega()}},{rootMargin:'400px'}).observe(sec);
 })();
 
 // ---------- ouvidoria anônima: enviar relato e acompanhar pelo protocolo ----------
