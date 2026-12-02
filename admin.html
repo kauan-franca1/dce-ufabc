@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Área da gestão · DCE UFABC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--vinho:#82328a;--laranja:#5d1f65;--ocre:#febe16;--creme:#f7f1f7;--tinta:#2a0b30}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--creme);color:var(--vinho);font:600 16px/1.45 Outfit,system-ui,sans-serif;min-height:100vh}
+header{background:var(--vinho);color:#fff;padding:22px 20px}
+header .w{max-width:900px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:400 clamp(1.8rem,5vw,2.6rem)/1 Outfit,sans-serif}
+.label{font:800 .72rem/1 Outfit,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--ocre)}
+main{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+button{font:inherit;cursor:pointer;border:0}
+.btn{font:800 .75rem/1 Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:.85em 1.1em;border-radius:999px;border:2px solid var(--vinho);background:#fff;color:var(--vinho)}
+.btn.cheio{background:var(--vinho);color:#fff}
+.btn.ok{background:#2f7a3a;border-color:#2f7a3a;color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.entrar{max-width:380px;margin:40px auto;display:grid;gap:12px;background:#fff;border:3px solid var(--vinho);border-radius:12px;padding:24px;box-shadow:8px 8px 0 var(--vinho)}
+.entrar input{font:inherit;padding:.8em 1em;border:2px solid var(--vinho);border-radius:10px}
+h2{font:400 1.7rem/1 Outfit,sans-serif;margin:28px 0 12px;display:flex;align-items:center;gap:10px}
+h2 small{font:800 .7rem/1 Outfit,sans-serif;letter-spacing:.14em;background:var(--laranja);color:#fff;padding:.5em .7em;border-radius:999px}
+.item{background:#fff;border:2px solid var(--vinho);border-radius:10px;padding:16px;margin-bottom:12px;display:grid;gap:10px}
+.item p{font-size:1.05rem;color:#3a0a18;white-space:pre-wrap;word-break:break-word}
+.meta{font:800 .7rem/1.3 Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--laranja)}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+.vazio{color:#7a3a4a;font-weight:700}
+.msg{min-height:1.4em;font-weight:700;color:var(--laranja)}
+[hidden]{display:none!important}
+.menu{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.menu a{font:800 .72rem/1 Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--vinho);text-decoration:none;border:2px solid var(--vinho);border-radius:999px;padding:.7em 1em}
+.menu a:hover{background:var(--vinho);color:#fff}
+.t-box{background:#fff;border:2px solid var(--vinho);border-radius:10px;padding:16px;margin-bottom:14px;display:grid;gap:10px}
+.t-box h3{font:400 1.25rem/1 Outfit,sans-serif}
+.t-box p.ajuda{font-size:.9rem;color:#5c1a2c}
+textarea{font:600 1rem/1.5 Outfit,sans-serif;color:#3a0a18;border:2px solid var(--vinho);border-radius:10px;padding:.7em .9em;min-height:300px;resize:vertical;width:100%}
+.conta{font:800 .72rem/1 Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--laranja)}
+.sorteados{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px}
+.sorteados li{border:2px solid #ead7cd;border-radius:8px;padding:6px 8px;font-weight:800;font-size:.92rem}
+.sorteados b{color:#fff;background:var(--vinho);border-radius:5px;padding:2px 6px;margin-right:6px;font:400 .9rem/1 Outfit,sans-serif}
+.jogo{border:2px solid #ead7cd;border-radius:10px;padding:10px;display:grid;gap:8px}
+.jogo.feito{border-color:#2f7a3a;background:#f3faf3}
+.jogo .cab{font:800 .68rem/1.2 Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--laranja)}
+.jogo .lados{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.jogo .lados button{font:700 .92rem/1.2 Outfit,sans-serif;text-align:left;padding:.6em .75em;border-radius:8px;border:2px solid var(--vinho);background:#fff;color:var(--vinho)}
+.jogo .lados button[aria-pressed=true]{background:#2f7a3a;border-color:#2f7a3a;color:#fff}
+.jogo .lados button:disabled{opacity:.45;cursor:not-allowed}
+.jogo .linha{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.jogo input{font:700 .9rem Outfit,sans-serif;border:2px solid #d9b9c4;border-radius:8px;padding:.5em .7em;width:180px}
+.times-linha{justify-content:space-between;background:#fff7ef;border-radius:8px;padding:6px 8px}.times-txt{font-weight:800;font-size:.9rem;color:var(--vinho)}
+.ajuste summary{cursor:pointer;font-weight:800;font-size:.85rem;color:var(--vinho);padding:4px 0}
+.ajuste select{font:700 .88rem Outfit,sans-serif;border:2px solid #d9b9c4;border-radius:8px;padding:.45em .6em;max-width:100%;flex:1 1 180px}
+.btn.perigo{border-color:#a01c1c;color:#a01c1c}
+@media (max-width:520px){.jogo .lados{grid-template-columns:1fr}}
+.ajuda-ouv{font-size:.92rem;opacity:.85;margin:-4px 0 12px}
+.filtro-ouv{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filtro-ouv button{font:700 .85rem Outfit,sans-serif;border:2px solid var(--vinho);background:#fff;color:var(--vinho);border-radius:999px;padding:.45em .9em}
+.filtro-ouv button[aria-pressed=true]{background:var(--vinho);color:#fff}
+.relato{background:#fff;border:2px solid #e3d3e5;border-radius:14px;padding:16px;margin-bottom:12px}
+.relato.denuncia{border-color:#c0392b}
+.relato.resolvida{opacity:.7}
+.relato .topo-r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font:800 .72rem/1 Outfit,sans-serif;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+.relato .tag{padding:.45em .7em;border-radius:999px;background:#f1e6f3}
+.relato.denuncia .tag.tipo{background:#c0392b;color:#fff}
+.relato .txt{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600;color:#2a0b30}
+.relato .cont{margin-top:8px;font-size:.88rem;background:#fff7e0;border-radius:8px;padding:6px 10px;color:#2a0b30}
+.relato .acoes-r{display:grid;gap:8px;margin-top:12px}
+.relato select,.relato textarea{font:600 .92rem Outfit,sans-serif;border:2px solid #d9b9c4;border-radius:8px;padding:.5em .7em;width:100%}
+.relato textarea{min-height:70px;resize:vertical}
+.relato .linha-r{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><div class="w"><div><span class="label">DCE UFABC · área da gestão</span><h1>Caixa de sugestões</h1></div><button class="btn" id="sair" hidden>Sair</button></div></header>
+<main>
+  <form class="entrar" id="entrar">
+    <label for="senha"><strong>Senha da gestão</strong></label>
+    <input id="senha" type="password" autocomplete="current-password" required>
+    <button class="btn cheio" type="submit">Entrar</button>
+    <p class="msg" id="msg-entrar" role="alert"></p>
+  </form>
+  <section id="painel" hidden>
+    <nav class="menu"><a href="#ideias-adm">Sugestões</a><a href="#ouv-adm">Ouvidoria <small id="n-ouv"></small></a></nav>
+    <p class="msg" id="msg" role="status"></p>
+    <h2 id="ideias-adm">Esperando aprovação <small id="n-pend">0</small></h2>
+    <div id="pendentes"></div>
+    <h2>No site <small id="n-apr">0</small></h2>
+    <div id="aprovadas"></div>
+
+    <h2 id="ouv-adm">Ouvidoria anônima <small id="n-ouv2">0</small></h2>
+    <p class="ajuda-ouv">Relatos privados: não aparecem no site. A pessoa acompanha o status e a sua resposta pelo protocolo. Não tente descobrir quem enviou.</p>
+    <div class="filtro-ouv" role="group" aria-label="Filtrar relatos"><button type="button" data-f="abertos" aria-pressed="true">Em aberto</button><button type="button" data-f="todos" aria-pressed="false">Todos</button><button type="button" data-f="denuncia" aria-pressed="false">Só denúncias</button></div>
+    <p class="msg" id="ouv-msg-adm" role="status"></p>
+    <div id="ouv-lista"></div>
+
+  </section>
+</main>
+<script>
+const CAMPI={ambos:'Os dois campi',sa:'Santo André',sbc:'São Bernardo'};
+let senha='';try{senha=sessionStorage.getItem('dce-adm')||''}catch(e){}
+const $=id=>document.getElementById(id);
+async function api(metodo,dados){
+  const r=await fetch('/api/admin',{method:metodo,headers:{'Content-Type':'application/json','x-senha':senha},body:dados?JSON.stringify(dados):undefined});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.erro||'Erro'),{status:r.status});return j;
+}
+function item(i,tipo){
+  const el=document.createElement('div');el.className='item';
+  const p=document.createElement('p');p.textContent=i.texto;
+  const m=document.createElement('span');m.className='meta';m.textContent=(CAMPI[i.campus]||'')+' · '+new Date(i.criada).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+(tipo==='apr'?' · '+i.curtidas+' curtida'+(i.curtidas===1?'':'s'):'');
+  const a=document.createElement('div');a.className='acoes';
+  const botoes=tipo==='pend'?[['Aprovar','aprovar','ok'],['Recusar','recusar','']]:[['Tirar do site','remover','']];
+  botoes.forEach(([t,acao,cl])=>{const b=document.createElement('button');b.className='btn '+cl;b.textContent=t;
+    b.onclick=async()=>{if(acao!=='aprovar'&&!confirm(acao==='remover'?'Tirar esta sugestão do site? Ela e as curtidas serão apagadas.':'Recusar e apagar esta sugestão?'))return;
+      b.disabled=true;try{await api('POST',{id:i.id,acao});$('msg').textContent=acao==='aprovar'?'Aprovada: já aparece no site.':acao==='recusar'?'Sugestão recusada.':'Sugestão tirada do site.';carrega()}catch(e){$('msg').textContent=e.message;b.disabled=false}};a.append(b)});
+  el.append(p,m,a);return el;
+}
+async function carrega(){
+  try{const d=await api('GET');
+    $('entrar').hidden=true;$('painel').hidden=false;$('sair').hidden=false;
+    $('n-pend').textContent=d.pendentes.length;$('n-apr').textContent=d.aprovadas.length;
+    for(const [k,lista,tipo] of [['pendentes',d.pendentes,'pend'],['aprovadas',d.aprovadas,'apr']]){
+      const box=$(k);box.innerHTML='';
+      if(!lista.length){const v=document.createElement('p');v.className='vazio';v.textContent=tipo==='pend'?'Nenhuma sugestão esperando.':'Nenhuma sugestão publicada ainda.';box.append(v)}
+      lista.forEach(i=>box.append(item(i,tipo)));}
+    carregaOuv();
+  }catch(e){
+    if(e.status===401||e.status===429){senha='';try{sessionStorage.removeItem('dce-adm')}catch(_){};$('entrar').hidden=false;$('painel').hidden=true;$('sair').hidden=true}
+    $('msg-entrar').textContent=e.message;
+  }
+}
+$('entrar').addEventListener('submit',e=>{e.preventDefault();senha=$('senha').value;try{sessionStorage.setItem('dce-adm',senha)}catch(_){};$('senha').value='';$('msg-entrar').textContent='';carrega()});
+$('sair').onclick=()=>{senha='';try{sessionStorage.removeItem('dce-adm')}catch(_){};location.reload()};
+// ---------- ouvidoria ----------
+const ST_OUV={recebida:'Recebido',analise:'Em análise',resolvida:'Resolvido'}, TP_OUV={dificuldade:'Dificuldade',denuncia:'Denúncia',outro:'Outro'};
+let relatos=[], filtroOuv='abertos';
+async function apiOuv(metodo,dados){
+  const r=await fetch('/api/ouvidoria',{method:metodo,headers:{'Content-Type':'application/json','x-senha':senha},body:dados?JSON.stringify(dados):undefined});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.erro||'Erro'),{status:r.status});return j;
+}
+function desenhaOuv(){
+  const box=$('ouv-lista');box.innerHTML='';
+  const abertos=relatos.filter(r=>r.status!=='resolvida').length;
+  $('n-ouv').textContent=abertos?'('+abertos+')':'';$('n-ouv2').textContent=relatos.length;
+  const lista=relatos.filter(r=>filtroOuv==='todos'||(filtroOuv==='denuncia'?r.tipo==='denuncia':r.status!=='resolvida'));
+  if(!lista.length){const v=document.createElement('p');v.className='vazio';v.textContent='Nenhum relato aqui.';box.append(v);return}
+  lista.forEach(r=>{
+    const el=document.createElement('div');el.className='relato '+r.tipo+' '+r.status;
+    const tp=document.createElement('div');tp.className='topo-r';
+    [['tag tipo',TP_OUV[r.tipo]],['tag',CAMPI[r.campus]||''],['tag',ST_OUV[r.status]],['',new Date(r.criada).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})]].forEach(([c,x])=>{const s=document.createElement('span');s.className=c;s.textContent=x;tp.append(s)});
+    const tx=document.createElement('p');tx.className='txt';tx.textContent=r.texto;el.append(tp,tx);
+    if(r.contato){const c=document.createElement('p');c.className='cont';c.textContent='Pediu retorno: '+r.contato;el.append(c)}
+    const ac=document.createElement('div');ac.className='acoes-r';
+    const sel=document.createElement('select');sel.setAttribute('aria-label','Status do relato');Object.entries(ST_OUV).forEach(([k,v])=>{const o=document.createElement('option');o.value=k;o.textContent=v;o.selected=r.status===k;sel.append(o)});
+    const resp=document.createElement('textarea');resp.maxLength=1000;resp.placeholder='Resposta para quem relatou (aparece na consulta pelo protocolo)';resp.value=r.resposta||'';resp.setAttribute('aria-label','Resposta');
+    const ln=document.createElement('div');ln.className='linha-r';
+    const sv=document.createElement('button');sv.className='btn cheio';sv.type='button';sv.textContent='Salvar';
+    sv.onclick=async()=>{sv.disabled=true;try{await apiOuv('POST',{acao:'atualizar',id:r.id,status:sel.value,resposta:resp.value});$('ouv-msg-adm').textContent='Relato atualizado.';await carregaOuv()}catch(e){$('ouv-msg-adm').textContent=e.message}finally{sv.disabled=false}};
+    const ap=document.createElement('button');ap.className='btn';ap.type='button';ap.textContent='Apagar';
+    ap.onclick=async()=>{if(!confirm('Apagar este relato para sempre? Quem enviou não vai mais conseguir consultar o protocolo.'))return;try{await apiOuv('POST',{acao:'apagar',id:r.id});$('ouv-msg-adm').textContent='Relato apagado.';await carregaOuv()}catch(e){$('ouv-msg-adm').textContent=e.message}};
+    ln.append(sv,ap);ac.append(sel,resp,ln);el.append(ac);box.append(el);
+  });
+}
+async function carregaOuv(){try{relatos=(await apiOuv('GET')).relatos||[];desenhaOuv()}catch(e){$('ouv-msg-adm').textContent=e.status===503?'A ouvidoria ainda não foi ativada no banco.':e.message}}
+document.querySelectorAll('.filtro-ouv button').forEach(b=>b.onclick=()=>{filtroOuv=b.dataset.f;document.querySelectorAll('.filtro-ouv button').forEach(x=>x.setAttribute('aria-pressed',x===b));desenhaOuv()});
+
+if(senha)carrega();
+</script>
+</body>
+</html>
