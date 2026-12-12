@@ -13,11 +13,17 @@ async function sb(caminho, corpoJson, extra = {}) {
     headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', ...extra },
     body: JSON.stringify(corpoJson)
   });
-  if (!r.ok) { const e = new Error('erro no banco: ' + r.status + ' ' + (await r.text()).slice(0, 200)); e.status = 502; throw e; }
+  if (!r.ok) {
+    // o detalhe do erro pode repetir o texto de um relato: para os registros da Vercel vai só o código
+    const codigo = String((await r.json().catch(() => ({}))).code || '').replace(/[^\w]/g, '').slice(0, 12);
+    const e = new Error('erro no banco: ' + r.status + ' ' + codigo); e.status = 502; throw e;
+  }
   const t = await r.text();
   return t ? JSON.parse(t) : null;
 }
 const rpc = (fn, args) => sb('rpc/' + fn, args);
+
+const SEGREDO_LOCAL = crypto.randomBytes(32).toString('hex');   // só para o teste local, sem banco
 
 // ----- operações usadas pelas rotas -----
 const banco = {
@@ -46,17 +52,38 @@ const banco = {
     const o = l[0];
     return o ? { tipo: o.tipo, status: o.status, resposta: o.resposta || '', criada: Date.parse(o.criada), atualizada: Date.parse(o.atualizada) } : null;
   },
+  // agenda (supabase/agenda.sql)
+  async evListar(desde) {
+    const l = await rpc('dce_ev_listar', { p_desde: desde }) || [];
+    return l.map(e => ({ id: e.id, titulo: e.titulo, data: e.data, inicio: (e.inicio || '').slice(0, 5), fim: (e.fim || '').slice(0, 5), campus: e.campus, local: e.local || '', tipo: e.tipo, descricao: e.descricao || '', link: e.link || '' }));
+  },
+  async evSalvar(e) {
+    await rpc('dce_ev_salvar', { p_id: e.id, p_titulo: e.titulo, p_data: e.data, p_inicio: e.inicio || null, p_fim: e.fim || null, p_campus: e.campus, p_local: e.local, p_tipo: e.tipo, p_descricao: e.descricao, p_link: e.link });
+  },
+  async evApagar(id) { return !!(await rpc('dce_ev_apagar', { p_id: id })); },
   async adminTentativa(conexao, ok) { return Number(await rpc('dce_admin_tentativa', { p_conexao: conexao, p_ok: ok }) || 0); }
 };
 
 // Teste local: o servidor de testes troca o banco por um de memória (ver tools/banco-memoria.js).
 if (process.env.DCE_BANCO_MEMORIA) Object.assign(banco, require(process.env.DCE_BANCO_MEMORIA));
 
-// IP vira um código irreversível: serve para limitar abuso sem guardar o IP de ninguém.
-// Na Vercel, x-forwarded-for é definido pela própria plataforma (o valor enviado pelo visitante é descartado).
-function idConexao(req) {
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
-  return crypto.createHash('sha256').update('dce-ufabc:' + ip).digest('hex').slice(0, 24);
+// ----- segredos derivados -----
+// A chave sai da chave de serviço do banco (que só o servidor conhece), uma para cada uso.
+const deriva = uso => crypto.createHmac('sha256', SB_KEY || SEGREDO_LOCAL).update('dce-ufabc:' + uso).digest();
+const sha = s => crypto.createHash('sha256').update(String(s)).digest();
+const igual = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
+
+// O IP vira um código com chave secreta: sem ela, nem quem lê o banco consegue voltar ao IP testando todos os endereços.
+// O código muda a cada dia e é diferente em cada função do site, então não dá para ligar um relato da ouvidoria
+// a uma curtida ou sugestão. Na Vercel, x-forwarded-for é definido pela própria plataforma.
+function idConexao(req, uso) {
+  let ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim().toLowerCase();
+  if (ip.includes(':') && !ip.includes('.')) {               // IPv6: conta a rede (/64), porque cada casa tem bilhões de endereços
+    const [ini, fim] = ip.split('::'), p = ini ? ini.split(':') : [], q = fim ? fim.split(':') : [];
+    ip = (fim === undefined ? p : [...p, ...Array(Math.max(0, 8 - p.length - q.length)).fill('0'), ...q]).slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':');
+  }
+  const dia = uso === 'curtir' ? '' : new Date().toISOString().slice(0, 10);   // curtidas precisam do mesmo código todo dia (teto por rede)
+  return crypto.createHmac('sha256', deriva('conexao')).update(uso + '|' + dia + '|' + ip).digest('hex').slice(0, 24);
 }
 
 function pedidoInvalido() { const e = new Error('pedido inválido'); e.status = 400; return e; }
@@ -65,9 +92,11 @@ function pedidoInvalido() { const e = new Error('pedido inválido'); e.status = 
 function corpo(req) {
   let b;
   try { b = req.body; } catch { throw pedidoInvalido(); }      // na Vercel, ler req.body com JSON quebrado lança erro
-  if (b && typeof b === 'object') return b;
+  // o tamanho é medido aqui também: quem envia em pedaços não declara o content-length
+  if (b != null && (typeof b === 'string' ? b : JSON.stringify(b)).length > 20000) throw pedidoInvalido();
+  if (b && typeof b === 'object') { if (Array.isArray(b)) throw pedidoInvalido(); return b; }
   if (b == null || b === '') return {};
-  try { const o = JSON.parse(b); if (o && typeof o === 'object') return o; } catch {}
+  try { const o = JSON.parse(b); if (o && typeof o === 'object' && !Array.isArray(o)) return o; } catch {}
   throw pedidoInvalido();
 }
 
@@ -79,6 +108,16 @@ function responde(res, status, dados) {
   res.end(JSON.stringify(dados));
 }
 
+// Todo POST precisa ser JSON, pequeno e vir do próprio site (barra formulários escondidos em outras páginas)
+function soJson(req, res) {
+  const h = req.headers, nega = (s, erro) => { responde(res, s, { erro }); return false; };
+  if (!/^application\/json\b/i.test(h['content-type'] || '')) return nega(415, 'Pedido inválido');
+  if (Number(h['content-length'] || 0) > 20000) return nega(413, 'Pedido muito grande');
+  if (h['sec-fetch-site'] && h['sec-fetch-site'] !== 'same-origin') return nega(403, 'Pedido de outro site');
+  if (h.origin) { let o = ''; try { o = new URL(h.origin).host; } catch {} if (o !== h.host) return nega(403, 'Pedido de outro site'); }
+  return true;
+}
+
 const MENSAGENS = { 400: 'Pedido inválido', 503: 'A caixa de sugestões ainda não foi ativada.' };
 async function protege(res, fn) {
   try { await fn(); }
@@ -88,22 +127,33 @@ async function protege(res, fn) {
   }
 }
 
-// Confere a senha do painel (ADMIN_SENHA), com espera progressiva contra adivinhação.
-// Devolve true, ou já responde o erro e devolve false.
-async function exigeSenha(req, res) {
-  const dada = String(req.headers['x-senha'] || '');
-  if (!dada) { responde(res, 401, { erro: 'Senha necessária' }); return false; }
-  const conexao = idConexao(req);
-  const espera = await banco.adminEspera(conexao);
-  if (espera > 0) { res.setHeader('Retry-After', String(espera)); responde(res, 429, { erro: 'Muitas tentativas. Espere ' + espera + ' segundos.' }); return false; }
-  const certa = process.env.ADMIN_SENHA || '';
-  const h = s => crypto.createHash('sha256').update(s).digest();
-  const ok = !!certa && crypto.timingSafeEqual(h(certa), h(dada));
-  await banco.adminTentativa(conexao, ok);
-  if (!ok) { responde(res, 401, { erro: 'Senha incorreta' }); return false; }
+// ----- sessão do painel -----
+// A senha só passa uma vez, na entrada. Depois vale um cookie assinado que o JavaScript da página não consegue ler,
+// só viaja por HTTPS e nunca sai em pedidos vindos de outros sites. Trocar a ADMIN_SENHA derruba todas as sessões.
+const COOKIE = '__Host-dce', HORAS = 4;
+const senhaConfigurada = () => (process.env.ADMIN_SENHA || '').length >= 14;
+const caminhoCerto = n => /^\d{16}$/.test(process.env.ADMIN_CAMINHO || '') && typeof n === 'string' && igual(process.env.ADMIN_CAMINHO, n);
+const assina = t => crypto.createHmac('sha256', Buffer.concat([deriva('sessao'), sha(process.env.ADMIN_SENHA || '')])).update(t).digest('base64url');
+function abreSessao(res) {
+  const t = (Date.now() + HORAS * 36e5) + '.' + crypto.randomBytes(12).toString('base64url');
+  res.setHeader('Set-Cookie', `${COOKIE}=${t}.${assina(t)}; Path=/; Max-Age=${HORAS * 3600}; HttpOnly; Secure; SameSite=Strict`);
+}
+function fechaSessao(res) { res.setHeader('Set-Cookie', COOKIE + '=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict'); }
+// O painel se identifica com o cabeçalho x-painel; sem ele, a rota responde como pública.
+const pedeGestao = req => req.headers['x-painel'] === '1';
+// Devolve true com sessão válida; senão responde 401 e devolve false.
+function exigeSessao(req, res) {
+  res.setHeader('X-Robots-Tag', 'noindex');
+  const c = String(req.headers.cookie || '').split(/;\s*/).find(x => x.startsWith(COOKIE + '='));
+  const [ate, aleatorio, marca, sobra] = (c || '').slice(COOKIE.length + 1).split('.');
+  const ok = senhaConfigurada() && pedeGestao(req) && /^\d{13}$/.test(ate || '') && aleatorio && marca && sobra === undefined
+    && igual(assina(ate + '.' + aleatorio), marca) && Number(ate) > Date.now();
+  if (!ok) { responde(res, 401, { erro: 'Entre de novo no painel.' }); return false; }
   return true;
 }
 
 const CAMPI = { ambos: 'Os dois campi', sa: 'Santo André', sbc: 'São Bernardo' };
 
-module.exports = { banco, idConexao, corpo, responde, protege, exigeSenha, CAMPI };
+const campusValido = c => typeof c === 'string' && Object.hasOwn(CAMPI, c) ? c : 'ambos';
+
+module.exports = { banco, idConexao, corpo, responde, protege, soJson, igual, caminhoCerto, senhaConfigurada, abreSessao, fechaSessao, pedeGestao, exigeSessao, campusValido };

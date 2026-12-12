@@ -3,6 +3,7 @@ const ideias = new Map();      // id -> {id,texto,campus,criada,status}
 const curtidas = new Map();    // id -> Map(cliente -> conexao)
 const limites = new Map();
 const ouv = new Map();       // id -> relato da ouvidoria
+const eventos = new Map();   // id -> evento da agenda
 
 const contaLimite = (chave, segundos) => {
   const agora = Date.now(); let l = limites.get(chave);
@@ -48,7 +49,14 @@ module.exports = {
   async ouvAtualizar(id, status, resposta) { const o = ouv.get(id); if (!o) return false; Object.assign(o, { status, resposta, atualizada: Date.now() }); return true; },
   async ouvApagar(id) { return ouv.delete(id); },
   async ouvConsultar(p) { const o = [...ouv.values()].find(x => x.protocolo === p); return o ? { tipo: o.tipo, status: o.status, resposta: o.resposta, criada: o.criada, atualizada: o.atualizada } : null; },
+  async evListar(desde) {
+    return [...eventos.values()].filter(e => !desde || e.data >= desde)
+      .sort((a, b) => a.data.localeCompare(b.data) || (a.inicio || '').localeCompare(b.inicio || '') || a.titulo.localeCompare(b.titulo)).map(e => ({ ...e }));
+  },
+  async evSalvar(e) { eventos.set(e.id, { ...e }); },
+  async evApagar(id) { return eventos.delete(id); },
   // só para o teste: zera tudo e põe ideias de exemplo já aprovadas
-  _reset() { ouv.clear(); ideias.clear(); curtidas.clear(); limites.clear(); },
+  _reset() { eventos.clear(); ouv.clear(); ideias.clear(); curtidas.clear(); limites.clear(); },
+  _eventos(lista) { lista.forEach(e => eventos.set(e.id, { ...e })); },
   _exemplos(lista) { lista.forEach(([id, texto, campus, n, dias]) => { ideias.set(id, { id, texto, campus, criada: Date.now() - dias * 864e5, status: 'aprovada' }); curtidas.set(id, new Map(Array.from({ length: n }, (_, k) => ['exemplo-cliente-' + k, 'rede-exemplo-' + k]))); }); }
 };

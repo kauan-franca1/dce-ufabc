@@ -1,0 +1,16 @@
+# Só o que o site usa vai para a Vercel. O resto (código-fonte, SQL, documentos) não deve ficar público lá.
+/README.md
+/build.js
+/src.html
+/painel.html
+/supabase
+/tools
+/docs
+/_ref
+/entrada.mp4
+/eventos.json
+/assets/marca
+/assets/dce-capa.webp
+/assets/dce-logo.png
+/assets/dce-logo-roxo.png
+/assets/entrada-poster.jpg

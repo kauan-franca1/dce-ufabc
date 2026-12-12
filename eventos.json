@@ -1,0 +1,4 @@
+{
+  "leia": "Agenda usada quando o site roda sem servidor (GitHub Pages). Na Vercel, a gestão cria os eventos pelo painel. Formato de cada evento: id (letras minúsculas e números, 6 a 24), titulo, data (AAAA-MM-DD), inicio e fim (HH:MM, opcionais), campus (sa, sbc, ambos ou online), local, tipo (assembleia, cultura, acolhimento, prazo ou outro), descricao (até 300 letras) e link (opcional, com https://).",
+  "eventos": []
+}

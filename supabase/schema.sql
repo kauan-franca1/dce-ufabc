@@ -1,4 +1,4 @@
--- DCE UFABC · caixa de sugestões. Rodar uma vez no SQL Editor do Supabase (pode ser o mesmo projeto da Chapa 2: as tabelas têm prefixo dce_).
+-- DCE UFABC · caixa de sugestões. Rodar uma vez no SQL Editor do Supabase de um projeto só do DCE.
 
 -- ===== schema.sql =====
 -- Caixa de sugestões · DCE UFABC
@@ -157,3 +157,9 @@ grant execute on function public.dce_admin_tentativa(text, boolean)             
 -- Migração 003 · rodar DEPOIS de publicar o site com a API nova
 -- remove a versão antiga de dce_curtir (sem limite por rede)
 drop function if exists public.dce_curtir(text, text, boolean);
+
+
+-- ===== 004-reforco.sql =====
+-- O público não tem nenhuma permissão nas tabelas (além do RLS sem políticas), e a limpeza dos limites usa índice
+revoke all on table public.dce_ideias, public.dce_curtidas, public.dce_limites from anon, authenticated;
+create index if not exists dce_limites_expira on public.dce_limites (expira);

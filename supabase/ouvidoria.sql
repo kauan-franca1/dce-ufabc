@@ -6,7 +6,7 @@ create table if not exists public.dce_ouvidoria (
   protocolo   text not null unique,                       -- código aleatório que só quem relatou recebe
   tipo        text not null check (tipo in ('dificuldade','denuncia','outro')),
   texto       text not null check (char_length(texto) between 10 and 2000),
-  campus      text not null default 'ambos',
+  campus      text not null default 'ambos' check (campus in ('ambos','sa','sbc')),
   contato     text check (contato is null or char_length(contato) <= 120),   -- opcional, só se a pessoa quiser retorno
   status      text not null default 'recebida' check (status in ('recebida','analise','resolvida')),
   resposta    text check (resposta is null or char_length(resposta) <= 1000),

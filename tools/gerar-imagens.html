@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>gerar peças do site</title>
+<link rel="stylesheet" href="../assets/fontes/fontes.css">
+<body style="background:#777;font:14px sans-serif">
+<pre id="log"></pre>
+<script>
+// Gera as imagens leves do site a partir dos recortes de assets/marca (roda no servidor local, grava por /salvar).
+const C = { ameixa: '#211827', lilas: '#BEA5FC', creme: '#F6F0E5' };
+const log = t => { document.getElementById('log').textContent += t + '\n'; };
+const carrega = src => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error(src)); i.src = src; });
+async function salva(nome, c, tipo, q) {
+  const data = c.toDataURL(tipo, q);
+  const r = await fetch('/salvar', { method: 'POST', body: JSON.stringify({ name: nome, data }) });
+  if (!r.ok) throw new Error('falhou ' + nome);
+  log(nome + ' ' + c.width + 'x' + c.height + ' ~' + Math.round(data.length * 3 / 4 / 1024) + 'KB');
+}
+const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+// cor lisa + textura (mesma conta do mix-blend-mode com opacidade); espelho = ladrilho sem emenda
+function mistura(tex, cor, modo, forca, w, h, espelho) {
+  const c = tela(espelho ? w * 2 : w, espelho ? h * 2 : h), x = c.getContext('2d');
+  x.fillStyle = cor; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = modo; x.globalAlpha = forca;
+  const q = (a, d, e, f) => { x.setTransform(a, 0, 0, d, e, f); x.drawImage(tex, 0, 0, w, h); };
+  q(1, 1, 0, 0);
+  if (espelho) { q(-1, 1, 2 * w, 0); q(1, -1, 0, 2 * h); q(-1, -1, 2 * w, 2 * h); }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  return c;
+}
+// lobo: as duas máscaras (pelo e tinta) pintadas e juntadas numa imagem só
+function lobo(pelo, tinta, corPelo, corTinta, largura) {
+  const w = largura, h = Math.round(pelo.height * largura / pelo.width);
+  const camada = (img, cor) => { const c = tela(w, h), x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h); x.globalCompositeOperation = 'source-in'; x.fillStyle = cor; x.fillRect(0, 0, w, h); return c; };
+  const c = tela(w, h), x = c.getContext('2d');
+  x.drawImage(camada(pelo, corPelo), 0, 0); x.drawImage(camada(tinta, corTinta), 0, 0);
+  return c;
+}
+const reduz = (img, w) => { const h = Math.round(img.height * w / img.width), c = tela(w, h); c.getContext('2d').drawImage(img, 0, 0, w, h); return c; };
+// faixa de papel (mesmo recorte do CSS .faixa)
+function faixa(x, px, py, w, h) {
+  const p = [[0, 5], [3, 0], [30, 4], [62, 0], [97, 3], [100, 0], [99, 48], [100, 100], [96, 96], [60, 100], [28, 96], [2, 100], [0, 94], [1.5, 50]];
+  x.beginPath(); p.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](px + w * a / 100, py + h * b / 100)); x.closePath();
+}
+
+(async () => {
+  try {
+    const M = '../assets/marca/';
+    const [veludo, fibroso, amassado, trama] = await Promise.all(['veludo', 'fibroso', 'amassado', 'trama'].map(n => carrega(M + 'textura-' + n + '.jpg')));
+    // superfícies grandes: ladrilhos sem emenda
+    await salva('site/mesa.jpg', mistura(veludo, C.ameixa, 'screen', .13, 700, 414, true), 'image/jpeg', .78);
+    await salva('site/lilas.jpg', mistura(fibroso, C.lilas, 'multiply', .13, 700, 416, true), 'image/jpeg', .8);
+    // papéis (cobrem o elemento inteiro)
+    await salva('site/papel-creme.jpg', mistura(amassado, C.creme, 'multiply', .2, 936, 556), 'image/jpeg', .8);
+    await salva('site/papel-lilas.jpg', mistura(amassado, C.lilas, 'multiply', .2, 936, 556), 'image/jpeg', .8);
+    await salva('site/canhoto-creme.jpg', mistura(trama, C.creme, 'multiply', .3, 700, 416), 'image/jpeg', .8);
+    await salva('site/ingresso-lilas.jpg', mistura(veludo, C.lilas, 'multiply', .2, 700, 414), 'image/jpeg', .8);
+    // lobos já pintados
+    const L = n => Promise.all([carrega(M + 'lobo-' + n + '-pelo.webp'), carrega(M + 'lobo-' + n + '-tinta.webp')]);
+    const [bp, bt] = await L('boca'); await salva('site/lobo-boca.webp', lobo(bp, bt, C.creme, C.ameixa, 600), 'image/webp', .82);
+    const [ap, at] = await L('andando'); await salva('site/lobo-andando.webp', lobo(ap, at, C.creme, C.ameixa, 800), 'image/webp', .82);
+    const [ep, et] = await L('em-pe'); await salva('site/lobo-em-pe.webp', lobo(ep, et, C.lilas, C.ameixa, 300), 'image/webp', .82);
+    // logo em tamanho de site
+    const [lc, lr] = await Promise.all([carrega(M + 'logo-creme.png'), carrega(M + 'logo-roxo.png')]);
+    await salva('site/logo-creme.png', reduz(lc, 320), 'image/png');
+    await salva('site/logo-roxo.png', reduz(lr, 320), 'image/png');
+    // ícone: ameixa com o logo creme
+    { const c = tela(192, 192), x = c.getContext('2d'); x.fillStyle = C.ameixa; x.beginPath(); x.roundRect(0, 0, 192, 192, 42); x.fill();
+      const w = 150, h = Math.round(lc.height * w / lc.width); x.drawImage(lc, 21, Math.round((192 - h) / 2), w, h); await salva('icone.png', c, 'image/png'); }
+    // imagem de compartilhamento (1200 × 630)
+    await document.fonts.load('900 44px Unbounded');
+    { const c = tela(1200, 630), x = c.getContext('2d');
+      x.fillStyle = x.createPattern(mistura(veludo, C.ameixa, 'screen', .13, 700, 414, true), 'repeat'); x.fillRect(0, 0, 1200, 630);
+      const w = 430, h = Math.round(lc.height * w / lc.width); x.drawImage(lc, (1200 - w) / 2, 70, w, h);
+      x.font = '900 44px Unbounded'; const t = 'A VOZ DE QUEM ESTUDA NA UFABC', tw = x.measureText(t).width, fw = tw + 64, fh = 78, fx = (1200 - fw) / 2, fy = 452;
+      x.save(); x.translate(600, fy + fh / 2); x.rotate(-1.5 * Math.PI / 180); x.translate(-600, -(fy + fh / 2));
+      faixa(x, fx, fy, fw, fh); x.fillStyle = C.lilas; x.fill();
+      x.fillStyle = C.ameixa; x.textBaseline = 'middle'; x.fillText(t, fx + 32, fy + fh / 2 + 3); x.restore();
+      await salva('og.jpg', c, 'image/jpeg', .86); }
+    log('pronto'); window.pronto = true;
+  } catch (e) { log('ERRO ' + e.message); window.pronto = 'erro'; }
+})();
+</script>
